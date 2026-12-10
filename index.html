@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111616">
+  <title>THEBEST — кто лучше?</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+      (function(m,e,t,r,i,k,a){
+          m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+          m[i].l=1*new Date();
+          for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+          k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+      })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114994434', 'ym');
+
+      ym(114994434, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/114994434" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+  <!-- /Yandex.Metrika counter -->
+  
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="site-title" href="#top" aria-label="THEBEST">THEBEST</a>
+      <span class="header-credit" data-i18n="credits.production">Производство Тимофея Косорукова</span>
+    </header>
+
+    <main id="top" class="main-content">
+      <section class="intro" aria-labelledby="pageTitle">
+        <div class="rating-prompt-row">
+          <button id="ratingButtonTop" class="rating-button intro-rating-button" type="button" aria-controls="ratingPanel" aria-haspopup="dialog" data-i18n="nav.openRating">Посмотреть рейтинг</button>
+          <button id="footerHint" class="footer-hint" type="button" aria-controls="siteFooter" data-i18n-aria-label="nav.scrollToFooter">
+            <span class="footer-hint__arrow" aria-hidden="true">↓</span>
+            <span data-i18n="nav.footerHint">Почитай в самом конце сайта, в футере</span>
+          </button>
+        </div>
+        <h1 id="pageTitle" data-i18n="hero.title">Кто лучше для тебя? Выбери кто лучше!</h1>
+        <p id="voteStatus" class="vote-status intro-status" role="status" aria-live="polite"><span id="voteStatusText" data-i18n="battle.prompt">Нажми на фото, чтобы проголосовать</span></p>
+      </section>
+
+      <section class="battle" data-i18n-aria-label="battle.sectionLabel">
+        <div id="fighters" class="fighters" aria-live="polite"></div>
+      </section>
+
+    </main>
+
+    <footer id="siteFooter" class="footer">
+      <p class="footer-note" data-i18n="footer.note">Простите за качество фото, это всё что я смог откапать!</p>
+      <p class="footer-credit" data-i18n="credits.production">Производство Тимофея Косорукова</p>
+      <p class="footer-online-note" data-i18n="footer.onlineNote">Это всё онлайн! Все голоса всего класса суммируются и выдаётся лучший человек в классе по мнению всего класса! Стань лучшим! Или худшим! Турнир кончится через 7 дней, результаты я оглашу в школьном чате!</p>
+      <div class="footer-meta">
+        <span data-i18n="footer.left">THEBEST / ТУРНИР КЛАССА</span>
+        <span data-i18n="footer.right">Голосуй честно</span>
+      </div>
+      <a id="policyLink" class="footer-policy-link" href="#policyPanel" data-i18n="policy.open">Политика и отказ от ответственности</a>
+    </footer>
+  </div>
+
+  <div id="ratingPanel" class="panel-backdrop" hidden>
+    <section class="rating-panel" role="dialog" aria-modal="true" aria-labelledby="ratingTitle" aria-describedby="ratingSubtitle">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker" data-i18n="rating.eyebrow">ТАБЛИЦА ЛИДЕРОВ</p>
+          <h2 id="ratingTitle" data-i18n="rating.title">Рейтинг турнира</h2>
+        </div>
+        <button id="closeRating" class="close-button" type="button" data-i18n-aria-label="rating.close">Закрыть</button>
+      </div>
+      <p id="ratingSubtitle" class="panel-copy" data-i18n="rating.subtitle">Кого чаще выбирал весь класс! Лучший в списке — лучший человек в классе, его в классе выбирали чаще всего</p>
+
+      <section class="global-rating-section" aria-labelledby="globalRatingTitle">
+        <div class="rating-section-heading">
+          <div>
+            <h3 id="globalRatingTitle" data-i18n="globalRating.title">Рейтинг всего класса</h3>
+          </div>
+          <button id="refreshGlobalRating" class="refresh-button" type="button" data-i18n="globalRating.refresh">Обновить рейтинг</button>
+        </div>
+        <p id="globalRatingStatus" class="global-rating-status" role="status" aria-live="polite" data-i18n="globalRating.loading">Загрузка общего рейтинга…</p>
+        <div class="rating-head global-rating-head" aria-hidden="true">
+          <span data-i18n="rating.player">ИМЯ</span>
+          <span data-i18n="globalRating.wins">ПОБЕД</span>
+        </div>
+        <div id="globalRatingList" class="ranking-list global-rating-list"></div>
+      </section>
+
+      <button id="closeRatingBottom" class="panel-done" type="button" data-i18n="rating.done">Вернуться к выбору</button>
+    </section>
+  </div>
+
+  <div id="policyPanel" class="panel-backdrop policy-backdrop" hidden>
+    <section class="rating-panel policy-panel" role="dialog" aria-modal="true" aria-labelledby="policyTitle" aria-describedby="policyText">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker" data-i18n="policy.eyebrow">ПРАВИЛА САЙТА</p>
+          <h2 id="policyTitle" data-i18n="policy.title">Политика и отказ от ответственности</h2>
+        </div>
+        <button id="closePolicy" class="close-button" type="button" data-i18n-aria-label="policy.close">Закрыть</button>
+      </div>
+      <div id="policyText" class="policy-text" data-i18n="policy.body"></div>
+      <button id="closePolicyBottom" class="panel-done" type="button" data-i18n="policy.done">Закрыть</button>
+    </section>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
