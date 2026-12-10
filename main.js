@@ -29,6 +29,7 @@ const PLAYER_DEFINITIONS = [
   { id: 'artemiy', name: 'Артемий', initials: 'А', color: 'blue', photo: 'https://sun9-66.vkuserphoto.ru/s/v1/ig2/y4bJC62SIMBIjePye6sxkIUn7e_6ojrF1u_bK4j0gyXaxI3KaeovowqUmEcx_CMx8Z1pA5p5UXTNFqrMvzqlxmSI.jpg?quality=95&as=32x64,48x96,72x143,108x215,160x319,240x478,356x709&from=bu&cs=356x0' },
   { id: 'tanya', name: 'Таня', initials: 'Т', color: 'coral', photo: 'https://sun9-53.vkuserphoto.ru/s/v1/ig2/uN-1Aps6aU6GVdP-imiv6kI6bBht94hwuM3ItyfmgeiZ-DWC_yATODSabVFfmNM7JZsb-UUvxTbZ-gPKiKf7Tyzoj7pT7w.jpg?quality=95&as=32x60,48x90,72x135,108x203,160x300,240x450,360x675,378x709&from=bu&cs=378x0' },
   { id: 'antonyuk', name: 'Антонюк', initials: 'А', color: 'lime', photo: 'https://sun9-65.vkuserphoto.ru/s/v1/ig2/_7XyVmbIAKg0687VVN9MFi4PXCEy22J_oYol0nw7U4xsoyCRjCUpdLKaBypu6OcqCRf_MujTf-10XEOgNbdA7s-CDbaLCw.jpg?quality=95&as=32x30,48x45,72x67,108x101,160x150,240x224,262x245&from=bu&u=3lRTdu5IegOH6sWlY0cGKktl06pRFvwsVE3jHe9HL54&cs=262x0' },
+  { id: 'kosov', name: 'Косов', initials: 'К', color: 'blue', photo: 'https://sun9-8.vkuserphoto.ru/s/v1/ig2/rlebbfUy0In48NJv1ff4tHLoKCqgWHOix4OSS8Sfkin8HFa02PBAY97HtEQaRrtxbXcDM_e9D0GxinW81i0h93Au.jpg?quality=95&as=32x43,48x64,72x96,108x144,160x213,240x320,360x480,480x640,540x720,640x853,720x960&from=bu&u=dES1rkRqV526y7rwHQGhd1FeF3N0N88SrxXSK4lehfo&cs=720x0' },
 ];
 
 const COPY = {
