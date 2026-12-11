@@ -63,6 +63,7 @@ let state = null;
 let appReady = false;
 let lastFocusedElement = null;
 let globalRatingRequestId = 0;
+let ratingLoadInFlight = false;
 const preloadedPhotoUrls = new Set();
 
 function getOptimizedPhotoUrl(photo, width = 480) {
@@ -200,11 +201,12 @@ function pickRandomMatch(excludedPairKey = '') {
   return pairs[Math.floor(Math.random() * pairs.length)];
 }
 
-async function loadGlobalRating() {
-  if (!dom.globalRatingList || !dom.globalRatingStatus) return;
+async function loadGlobalRating({ silent = false } = {}) {
+  if (!dom.globalRatingList || !dom.globalRatingStatus || ratingLoadInFlight) return;
+  ratingLoadInFlight = true;
   const requestId = ++globalRatingRequestId;
-  dom.globalRatingStatus.textContent = t('globalRating.loading');
-  dom.globalRatingList.replaceChildren();
+  const hasRenderedRows = dom.globalRatingList.children.length > 0;
+  if (!silent || !hasRenderedRows) dom.globalRatingStatus.textContent = t('globalRating.loading');
   if (dom.refreshGlobalRating) {
     dom.refreshGlobalRating.disabled = true;
     dom.refreshGlobalRating.setAttribute('aria-busy', 'true');
@@ -218,6 +220,7 @@ async function loadGlobalRating() {
     }
     dom.refreshGlobalRating?.removeAttribute('aria-busy');
     if (dom.refreshGlobalRating) dom.refreshGlobalRating.disabled = false;
+    ratingLoadInFlight = false;
     return;
   }
 
@@ -227,10 +230,11 @@ async function loadGlobalRating() {
   } catch (error) {
     console.error('[FACEBATTLE] Не удалось загрузить общий рейтинг через Tatnet API:', error);
     if (requestId === globalRatingRequestId) {
-      renderGlobalRating([]);
+      if (!hasRenderedRows) renderGlobalRating([]);
       dom.globalRatingStatus.textContent = t('errors.globalRating');
     }
   } finally {
+    ratingLoadInFlight = false;
     if (requestId === globalRatingRequestId) {
       dom.refreshGlobalRating?.removeAttribute('aria-busy');
       if (dom.refreshGlobalRating) dom.refreshGlobalRating.disabled = false;
@@ -255,22 +259,122 @@ function renderGlobalRating(data) {
 
   const sorted = [...winsByName.entries()].sort((a, b) => Number(b[1]) - Number(a[1]) || a[0].localeCompare(b[0], 'ru'));
   dom.globalRatingStatus.textContent = t('globalRating.loaded', { count: sorted.length });
-  dom.globalRatingList.replaceChildren();
+  const previousRows = new Map([...dom.globalRatingList.children]
+    .map((row) => [row.dataset.playerId, row]));
+  const previousPositions = new Map([...dom.globalRatingList.children]
+    .map((row) => [row.dataset.playerId, row.getBoundingClientRect()]));
+  const nextRows = [];
+
   sorted.forEach(([name, wins], index) => {
-    const row = makeElement('div', 'ranking-row global-ranking-row');
-    const person = makeElement('div', 'ranking-person');
-    const rank = makeElement('span', 'rank-number', String(index + 1).padStart(2, '0'));
-    const avatar = makeRankAvatar(getPlayerByName(name));
-    const playerName = makeElement('span', 'rank-name', name);
-    const winCount = makeElement('span', 'rank-points', String(wins));
-    person.append(rank, avatar, playerName);
-    row.append(person, winCount);
-    dom.globalRatingList.append(row);
+    const player = getPlayerByName(name);
+    const row = previousRows.get(player.id) || makeRankingRow(player);
+    row.querySelector('.rank-number').textContent = String(index + 1).padStart(2, '0');
+    animateRankPoints(row.querySelector('.rank-points'), wins);
+    nextRows.push(row);
+  });
+
+  dom.globalRatingList.replaceChildren(...nextRows);
+  animateRankingMoves(nextRows, previousPositions);
+}
+
+function makeRankingRow(player) {
+  const row = makeElement('div', 'ranking-row global-ranking-row');
+  row.dataset.playerId = player.id;
+  const person = makeElement('div', 'ranking-person');
+  const rank = makeElement('span', 'rank-number');
+  const avatar = makeRankAvatar(player);
+  const playerName = makeElement('span', 'rank-name', player.name);
+  const winCount = makeElement('span', 'rank-points', '0');
+  person.append(rank, avatar, playerName);
+  row.append(person, winCount);
+  return row;
+}
+
+function animateRankPoints(element, nextValue) {
+  if (!element) return;
+  const target = Math.max(0, Number(nextValue) || 0);
+  const current = Math.max(0, Number(element.textContent) || 0);
+  if (current === target) return;
+
+  if (element.__numberAnimationFrame) cancelAnimationFrame(element.__numberAnimationFrame);
+  const startedAt = performance.now();
+  const duration = 520;
+  const step = (now) => {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - ((1 - progress) ** 3);
+    element.textContent = String(Math.round(current + ((target - current) * eased)));
+    if (progress < 1) {
+      element.__numberAnimationFrame = requestAnimationFrame(step);
+    } else {
+      element.__numberAnimationFrame = 0;
+      element.classList.remove('rank-points--changed');
+      void element.offsetWidth;
+      element.classList.add('rank-points--changed');
+    }
+  };
+  element.__numberAnimationFrame = requestAnimationFrame(step);
+}
+
+function animateRankingMoves(rows, previousPositions) {
+  rows.forEach((row) => {
+    const previous = previousPositions.get(row.dataset.playerId);
+    if (!previous) return;
+    const current = row.getBoundingClientRect();
+    const deltaY = previous.top - current.top;
+    if (Math.abs(deltaY) < 1) return;
+    row.style.transform = `translateY(${deltaY}px)`;
+    row.style.transition = 'none';
+    requestAnimationFrame(() => {
+      row.style.transition = 'transform 620ms cubic-bezier(.2,.82,.25,1)';
+      row.style.transform = 'translateY(0)';
+      row.classList.add('ranking-row--moving');
+      window.setTimeout(() => {
+        row.style.transition = '';
+        row.style.transform = '';
+        row.classList.remove('ranking-row--moving');
+      }, 660);
+    });
   });
 }
 
 function setStatus(message) {
   if (dom.voteStatusText) dom.voteStatusText.textContent = message;
+}
+
+function applyInstantRatingWin(winnerName) {
+  if (!dom.globalRatingList || !dom.globalRatingList.children.length) return false;
+
+  const winner = getPlayerByName(winnerName);
+  const rows = [...dom.globalRatingList.children];
+  const winnerRow = rows.find((row) => row.dataset.playerId === winner.id);
+  if (!winnerRow) return false;
+
+  const previousPositions = new Map(rows.map((row) => [
+    row.dataset.playerId,
+    row.getBoundingClientRect(),
+  ]));
+  const nextPoints = new Map(rows.map((row) => [
+    row.dataset.playerId,
+    Math.max(0, Number(row.querySelector('.rank-points')?.textContent) || 0),
+  ]));
+  nextPoints.set(winner.id, (nextPoints.get(winner.id) || 0) + 1);
+
+  const nextRows = rows.sort((firstRow, secondRow) => {
+    const pointsDifference = nextPoints.get(secondRow.dataset.playerId) - nextPoints.get(firstRow.dataset.playerId);
+    if (pointsDifference !== 0) return pointsDifference;
+    const firstName = firstRow.querySelector('.rank-name')?.textContent || '';
+    const secondName = secondRow.querySelector('.rank-name')?.textContent || '';
+    return firstName.localeCompare(secondName, 'ru');
+  });
+
+  nextRows.forEach((row, index) => {
+    row.querySelector('.rank-number').textContent = String(index + 1).padStart(2, '0');
+    animateRankPoints(row.querySelector('.rank-points'), nextPoints.get(row.dataset.playerId));
+  });
+
+  dom.globalRatingList.replaceChildren(...nextRows);
+  animateRankingMoves(nextRows, previousPositions);
+  return true;
 }
 
 function getPlayer(id) {
@@ -390,13 +494,22 @@ function castVote(winnerId) {
   renderBattle();
   setStatus(t('battle.voteRecorded', { name: winner.name }));
 
+  // Show the new win in the open table immediately. The cloud save below
+  // remains the source of truth and confirms this optimistic visual update.
+  const ratingIsOpen = dom.ratingPanel && !dom.ratingPanel.hidden;
+  const ratingUpdatedInstantly = ratingIsOpen && applyInstantRatingWin(winner.name);
+
   enqueueCloudVote(winner.name, loser.name)
     .then((cloudSaved) => {
       if (!cloudSaved) {
         setStatus(t('errors.cloudVote'));
         return;
       }
-      if (dom.ratingPanel && !dom.ratingPanel.hidden) loadGlobalRating();
+      if (dom.ratingPanel && !dom.ratingPanel.hidden) {
+        // If the table was still loading, fetch it as soon as the vote is
+        // saved. Otherwise this confirms the optimistic on-screen update.
+        loadGlobalRating({ silent: ratingUpdatedInstantly });
+      }
     })
     .catch((error) => {
       console.error('[FACEBATTLE] Ошибка записи голоса через Tatnet API:', error);
