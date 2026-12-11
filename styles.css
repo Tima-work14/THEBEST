@@ -428,9 +428,11 @@ button:disabled { cursor: wait; opacity: .65; }
   padding: 7px 10px;
   border-bottom: 1px solid var(--soft-line);
   transition: background .15s ease, border-color .15s ease;
+  will-change: transform;
 }
 .ranking-row:hover { border-color: var(--teal); background: var(--highlight); }
 .ranking-row:first-child { border: 1px solid var(--teal); background: var(--highlight); }
+.ranking-row--moving { z-index: 1; box-shadow: 0 4px 0 var(--header-dark); }
 .ranking-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rank-number { width: 24px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .rank-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 0; background: var(--photo-bg); color: var(--page); font-size: 15px; font-weight: 700; }
@@ -446,6 +448,8 @@ button:disabled { cursor: wait; opacity: .65; }
 }
 .rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--teal); font-size: 16px; font-weight: 700; }
 .rank-points { font-size: 18px; font-weight: 700; }
+.rank-points--changed { animation: rank-points-pop .52s cubic-bezier(.2,.82,.25,1); }
+@keyframes rank-points-pop { 0% { color: var(--teal-light); transform: scale(1.28); } 100% { color: inherit; transform: scale(1); } }
 .panel-done {
   width: 100%;
   min-height: 46px;
